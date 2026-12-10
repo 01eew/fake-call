@@ -1,0 +1,29 @@
+name: iOS Build
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: tar -xzf project.tar.gz
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version: '3.29.3'
+      - run: flutter create --platforms ios --org com.hussein --project-name fake_call .
+      - run: /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName الهاتف" ios/Runner/Info.plist
+      - run: /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" ios/Runner/Info.plist
+      - run: /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" ios/Runner/Info.plist
+      - run: /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:1 string voip" ios/Runner/Info.plist
+      - run: /usr/libexec/PlistBuddy -c "Add :NSContactsUsageDescription string 'لاختيار المتصل من جهات الاتصال'" ios/Runner/Info.plist
+      - run: sed -i '' "s/^# platform :ios.*/platform :ios, '13.0'/" ios/Podfile
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - run: flutter build ios --release --no-codesign
+      - run: mkdir Payload
+      - run: mv build/ios/iphoneos/Runner.app Payload/
+      - run: zip -qq -r FakeCall.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FakeCall-IPA
+          path: FakeCall.ipa
