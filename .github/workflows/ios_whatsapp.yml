@@ -17,6 +17,7 @@ jobs:
       - run: /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" ios/Runner/Info.plist
       - run: /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:1 string voip" ios/Runner/Info.plist
       - run: /usr/libexec/PlistBuddy -c "Add :NSContactsUsageDescription string 'لاختيار المتصل من جهات الاتصال'" ios/Runner/Info.plist
+      - run: /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'لاختيار صورة المتصل والخلفية'" ios/Runner/Info.plist
       - run: sed -i '' "s/^# platform :ios.*/platform :ios, '13.0'/" ios/Podfile
       - run: flutter pub get
       - run: cp assets/icon_wa.png assets/icon.png
