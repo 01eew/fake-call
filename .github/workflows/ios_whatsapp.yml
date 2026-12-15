@@ -1,7 +1,23 @@
 name: iOS Build WhatsApp
 on: workflow_dispatch
 jobs:
+  # فحص سريع على لينكس: يطلع أخطاء الكود خلال دقيقة أو دقيقتين
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: tar -xzf project.tar.gz
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version: '3.29.3'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
+
+  # البناء على ماك: ما يبدي إلا إذا الفحص نجح
   build:
+    needs: check
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -10,6 +26,7 @@ jobs:
         with:
           channel: 'stable'
           flutter-version: '3.29.3'
+          cache: true
       - run: flutter create --platforms ios --org com.hussein --project-name fake_call .
       - run: /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName واتساب" ios/Runner/Info.plist
       - run: sed -i '' 's/com.hussein.fakeCall/com.hussein.fakeWA/g' ios/Runner.xcodeproj/project.pbxproj
@@ -20,9 +37,13 @@ jobs:
       - run: /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'لاختيار صورة المتصل والخلفية'" ios/Runner/Info.plist
       - run: sed -i '' "s/^# platform :ios.*/platform :ios, '13.0'/" ios/Podfile
       - run: flutter pub get
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: pods-${{ hashFiles('pubspec.yaml') }}
       - run: cp assets/icon_wa.png assets/icon.png
       - run: dart run flutter_launcher_icons
-      - run: flutter build ios --release --no-codesign
+      - run: flutter build ios --release --no-codesign --dart-define=LOCK_APP=WhatsApp
       - run: mkdir Payload
       - run: mv build/ios/iphoneos/Runner.app Payload/
       - run: zip -qq -r FakeWA.ipa Payload
